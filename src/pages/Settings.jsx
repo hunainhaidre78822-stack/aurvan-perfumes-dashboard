@@ -32,6 +32,7 @@ export default function Settings() {
   const [results, setResults] = useState(null);
   const [checkedAt, setCheckedAt] = useState(null);
   const [deliveryFee, setDeliveryFee] = useState('0');
+  const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('10000');
   const [deliveryFeeLoading, setDeliveryFeeLoading] = useState(true);
   const [deliveryFeeSaving, setDeliveryFeeSaving] = useState(false);
   const [deliveryFeeMessage, setDeliveryFeeMessage] = useState('');
@@ -39,11 +40,11 @@ export default function Settings() {
 
   useEffect(() => {
     let active = true;
-    requireSupabase().from('store_settings').select('delivery_fee').eq('id', 'default').maybeSingle()
+    requireSupabase().from('store_settings').select('delivery_fee, free_delivery_threshold').eq('id', 'default').maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
         if (error) setDeliveryFeeError(getErrorMessage(error, 'Could not load delivery charges.'));
-        else setDeliveryFee(String(data?.delivery_fee ?? 0));
+        else { setDeliveryFee(String(data?.delivery_fee ?? 0)); setFreeDeliveryThreshold(String(data?.free_delivery_threshold ?? 10000)); }
       })
       .catch((error) => { if (active) setDeliveryFeeError(getErrorMessage(error, 'Could not load delivery charges.')); })
       .finally(() => { if (active) setDeliveryFeeLoading(false); });
@@ -53,13 +54,15 @@ export default function Settings() {
   const saveDeliveryFee = async (event) => {
     event.preventDefault();
     const amount = Number(deliveryFee);
-    if (!Number.isFinite(amount) || amount < 0) { setDeliveryFeeError('Enter a valid delivery charge of zero or more.'); return; }
+    const threshold = Number(freeDeliveryThreshold);
+    if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(threshold) || threshold < 0) { setDeliveryFeeError('Enter valid amounts of zero or more.'); return; }
     setDeliveryFeeSaving(true); setDeliveryFeeError(''); setDeliveryFeeMessage('');
     try {
       const { error } = await requireSupabase().from('store_settings')
-        .upsert({ id: 'default', delivery_fee: amount, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        .upsert({ id: 'default', delivery_fee: amount, free_delivery_threshold: threshold, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       if (error) throw error;
       setDeliveryFee(String(amount));
+      setFreeDeliveryThreshold(String(threshold));
       setDeliveryFeeMessage('Delivery charges saved. The storefront will use this amount in the cart and checkout.');
     } catch (error) { setDeliveryFeeError(getErrorMessage(error, 'Could not save delivery charges.')); }
     finally { setDeliveryFeeSaving(false); }
@@ -129,13 +132,14 @@ export default function Settings() {
           <section className="card card-pad">
             <span className="eyebrow">STORE CONFIGURATION</span>
             <h2 className="section-title mt-1">Delivery charges</h2>
-            <p className="mt-1.5 max-w-2xl text-[11.5px] leading-relaxed text-[var(--muted)]">Set the fixed delivery fee customers pay per order. This amount appears in the storefront bag and checkout, and is calculated again on the server when an order is placed.</p>
+            <p className="mt-1.5 max-w-2xl text-[11.5px] leading-relaxed text-[var(--muted)]">Set the delivery fee and complimentary delivery threshold. Both appear in the storefront bag and checkout, and are calculated again on the server when an order is placed.</p>
             <form className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={saveDeliveryFee}>
               <label className="field w-full sm:max-w-xs">
                 <span className="label">Delivery fee (PKR)</span>
                 <input className="input" type="number" min="0" step="1" inputMode="numeric" value={deliveryFee} onChange={(event) => setDeliveryFee(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving} />
               </label>
-              <button type="submit" className="btn btn-primary" disabled={deliveryFeeLoading || deliveryFeeSaving}>{deliveryFeeSaving ? <Spinner size={14}/> : null}{deliveryFeeSaving ? 'Saving…' : 'Save delivery fee'}</button>
+              <label className="field w-full sm:max-w-xs"><span className="label">Free delivery above (PKR, 0 to disable)</span><input className="input" type="number" min="0" step="1" inputMode="numeric" value={freeDeliveryThreshold} onChange={(event) => setFreeDeliveryThreshold(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving}/></label>
+              <button type="submit" className="btn btn-primary" disabled={deliveryFeeLoading || deliveryFeeSaving}>{deliveryFeeSaving ? <Spinner size={14}/> : null}{deliveryFeeSaving ? 'Saving…' : 'Save delivery settings'}</button>
             </form>
             {deliveryFeeLoading && <p className="mt-2 text-[11px] text-[var(--muted)]">Loading current delivery fee…</p>}
             {deliveryFeeError && <p className="mt-2 text-[11.5px] text-[var(--danger)]">{deliveryFeeError}</p>}
