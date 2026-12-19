@@ -68,8 +68,11 @@ export async function updateOrderStatus(orderId, status) {
 function friendlyEmailError(rawMessage) {
   const message = String(rawMessage || '').trim();
   if (!message) return 'The email notification could not be sent.';
+  if (/Missing Supabase Edge Function secrets:/i.test(message)) {
+    return message + ' The order status was saved; add these secrets under Supabase → Edge Functions → Secrets, then use Resend email.';
+  }
   if (/smtp[^.]*(not configured|missing|not set)|not configured yet|missing .*secret/i.test(message)) {
-    return 'Customer emails are not set up yet. The order update was saved — please ask your website administrator to finish email setup.';
+    return 'The order-email function is missing its SMTP Edge Function secrets. Supabase Auth SMTP is separate. The order status was saved; add the SMTP secrets under Edge Functions → Secrets, then use Resend email.';
   }
   if (/failed to fetch|networkerror|load failed|fetch failed|timed out|timeout/i.test(message)) {
     return 'The email service could not be reached. The order update was saved — please check your connection and try resending.';
