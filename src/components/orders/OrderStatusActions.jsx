@@ -71,12 +71,12 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
     }
   };
 
-  const handleResendNewOrder = async () => {
+  const handleResendEmail = async (event, label) => {
     setResending(true);
     try {
-      const result = await sendOrderEmail('new_order', order.id);
-      if (result.sent) toast.success('New-order email sent.');
-      else toast.error(`The new-order email failed: ${result.error || 'Unknown error'}`);
+      const result = await sendOrderEmail(event, order.id);
+      if (result.sent) toast.success(`${label} email sent.`);
+      else toast.error(`The ${label.toLowerCase()} email failed: ${result.error || 'Unknown error'}`);
     } finally {
       setResending(false);
     }
@@ -109,16 +109,16 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
             Cancel order
           </button>
         )}
-        {isPending && (
+        {(isPending || status === 'confirmed' || status === 'delivered') && (
           <button
             type="button"
             className={`btn btn-ghost ${btnSize}`}
-            onClick={handleResendNewOrder}
+            onClick={() => handleResendEmail(isPending ? 'new_order' : status === 'confirmed' ? 'order_confirmed' : 'order_delivered', isPending ? 'New-order' : status === 'confirmed' ? 'Confirmation' : 'Delivery')}
             disabled={resending || Boolean(busy)}
-            title="Send the new-order notification email again"
+            title="Send the relevant order email again"
           >
             {resending ? <Spinner size={13} /> : <Mail size={14} />}
-            Resend new-order email
+            {isPending ? 'Resend new-order email' : status === 'confirmed' ? 'Resend confirmation email' : 'Resend delivery email'}
           </button>
         )}
       </div>
