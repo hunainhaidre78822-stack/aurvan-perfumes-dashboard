@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import PageHeader from '../components/common/PageHeader';
 import ProductForm from '../components/products/ProductForm';
-import { fetchProducts } from '../lib/products';
+import { fetchCategories } from '../lib/categories';
 
 export default function AddProduct() {
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     let active = true;
-    fetchProducts()
+    fetchCategories()
       .then((rows) => {
         if (!active) return;
-        setCategories([...new Set((rows || []).map((row) => row.category).filter(Boolean))]);
+        setCategories(rows || []);
       })
       .catch(() => {
         /* category suggestions are optional */
