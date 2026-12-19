@@ -5,6 +5,7 @@ import { invalidateCache } from '../lib/cache';
 // Which cached resources can be affected when a table changes.
 const TABLE_CACHE_PREFIXES = {
   products: ['products:', 'dashboard'],
+  product_categories: ['categories:'],
   orders: ['orders:', 'customers:', 'dashboard'],
   order_items: ['orders:', 'customers:', 'dashboard'],
   promotion_banners: ['promotions:'],
