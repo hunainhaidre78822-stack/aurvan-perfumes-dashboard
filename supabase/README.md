@@ -15,14 +15,15 @@ Do **not** create a separate Supabase project for the admin dashboard.
 | `migrations/202612180001_admin_dashboard_access.sql` | Adds the missing admin grants and `customer_profiles` admin read policy, and registers Realtime tables + `replica identity full`. |
 | `migrations/202612180002_media_storage_bucket.sql` | Creates the public `aurvans-media` bucket (5 MB, JPG/PNG/WEBP/AVIF/GIF) with public read and admin-only write/delete policies. |
 | `migrations/202612180003_skip_admin_customer_profiles.sql` | Updates `handle_new_customer()` so admin accounts (`raw_app_meta_data.role = 'admin'`) are not inserted into `customer_profiles`. Customer signup is unchanged. |
+| `migrations/202612190001_product_categories.sql` | Creates the admin-managed `product_categories` table, seeds existing product categories, adds public read/admin CRUD RLS and Realtime. |
 
-All three migrations are **already applied** to the live project and have been verified. Every file is idempotent (safe to run again) and wrapped in `begin … commit`.
+The first three migrations are **already applied** to the live project and have been verified. Migration `202612190001_product_categories.sql` is also applied to the live project. Every file is idempotent (safe to run again) and wrapped in `begin … commit`.
 
 ## How to run in Supabase
 
 1. Open **Supabase Dashboard → SQL Editor → New query**.
 2. Paste the full contents of a migration file and click **Run**.
-3. Run the migrations in numeric order (`0001`, `0002`, `0003`).
+3. Run the migrations in numeric order (`0001`, `0002`, `0003`, `0004`).
 4. For a brand-new project only: run `schema.sql` first (it already includes the final trigger function, bucket and Realtime configuration), then optionally skip the migrations.
 
 ### What each migration changes
@@ -46,6 +47,13 @@ It does not drop or delete anything and does not change customer-level access.
   - `"Admins upload aurvans media"` — `INSERT` for `authenticated` where bucket matches and JWT `app_metadata.role = 'admin'`.
   - `"Admins update aurvans media"` — `UPDATE` with the same admin check.
   - `"Admins delete aurvans media"` — `DELETE` with the same admin check.
+
+#### `202612190001_product_categories.sql`
+
+- Creates `public.product_categories` with a unique name/slug, active flag and timestamps.
+- Seeds all distinct existing `products.category` values plus the standard fragrance categories. Existing products are not modified.
+- Public visitors can read active categories; only admin-role users can create, rename or delete categories.
+- Registers the table for Realtime. The dashboard category manager prevents deleting a category while products still use it.
 
 #### `202612180003_skip_admin_customer_profiles.sql`
 
@@ -114,7 +122,7 @@ select table_name, privilege_type
 from information_schema.role_table_grants
 where grantee = 'authenticated'
   and table_schema = 'public'
-  and table_name in ('products', 'promotion_banners', 'orders', 'order_items', 'customer_profiles')
+  and table_name in ('products', 'product_categories', 'promotion_banners', 'orders', 'order_items', 'customer_profiles')
 order by table_name, privilege_type;
 
 -- 2. Admin policy on customer_profiles
@@ -146,7 +154,7 @@ Expected:
 
 - Grants: `products` / `promotion_banners` have SELECT, INSERT, UPDATE, DELETE; `orders` has SELECT, UPDATE; `order_items` SELECT; `customer_profiles` SELECT, UPDATE.
 - Policies on `customer_profiles`: `Customers read own profile`, `Customers update own profile`, `Admins read all customer profiles`.
-- Realtime tables: `customer_profiles`, `order_items`, `orders`, `products`, `promotion_banners`; `relreplident = 'f'` for all five.
+- Realtime tables: `customer_profiles`, `order_items`, `orders`, `product_categories`, `products`, `promotion_banners`; `relreplident = 'f'` for all five.
 - Bucket `aurvans-media` exists, `public = true`, limit `5242880`.
 - Four storage policies: `Aurvans media is publicly readable`, `Admins upload aurvans media`, `Admins update aurvans media`, `Admins delete aurvans media`.
 - `handle_new_customer` body contains `raw_app_meta_data ->> 'role'` check.
