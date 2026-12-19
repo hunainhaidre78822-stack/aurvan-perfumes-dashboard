@@ -27,7 +27,7 @@ async function fetchCustomersFresh() {
     client.from('customer_profiles').select('*').order('created_at', { ascending: false }),
     client
       .from('orders')
-      .select('id, user_id, order_number, status, grand_total, created_at, shipping_name, shipping_phone, customer_email')
+      .select('id, user_id, order_number, status, grand_total, created_at, shipping_name, shipping_phone, shipping_address, customer_email')
       .order('created_at', { ascending: false }),
   ]);
   if (profilesResult.error) throw profilesResult.error;
@@ -47,10 +47,10 @@ async function fetchCustomersFresh() {
     const customerOrders = ordersByUser.get(profile.id) || [];
     customers.set(profile.id, {
       id: profile.id,
-      fullName: profile.full_name || '',
-      email: profile.email || '',
-      phone: profile.phone || '',
-      city: profile.city || '',
+      fullName: profile.full_name || customerOrders[0]?.shipping_name || '',
+      email: profile.email || customerOrders[0]?.customer_email || '',
+      phone: profile.phone || customerOrders[0]?.shipping_phone || '',
+      city: profile.city || customerOrders[0]?.shipping_address?.city || '',
       province: profile.province || '',
       country: profile.country || 'Pakistan',
       addressLine1: profile.address_line1 || '',
@@ -117,7 +117,7 @@ async function fetchCustomerFresh(id) {
     fullName: profile?.full_name || seed?.shipping_name || '',
     email: profile?.email || seed?.customer_email || '',
     phone: profile?.phone || seed?.shipping_phone || '',
-    city: profile?.city || '',
+    city: profile?.city || seed?.shipping_address?.city || '',
     province: profile?.province || '',
     country: profile?.country || 'Pakistan',
     addressLine1: profile?.address_line1 || '',
