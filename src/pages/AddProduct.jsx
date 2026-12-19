@@ -11,7 +11,7 @@ export default function AddProduct() {
     fetchCategories()
       .then((rows) => {
         if (!active) return;
-        setCategories(rows || []);
+        setCategories((rows || []).filter((category) => category.is_active));
       })
       .catch(() => {
         /* category suggestions are optional */
