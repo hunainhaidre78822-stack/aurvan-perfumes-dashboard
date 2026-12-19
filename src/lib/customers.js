@@ -5,6 +5,13 @@ const NON_SPENDING_STATUSES = new Set(['cancelled', 'refunded']);
 const CUSTOMERS_TTL_MS = 20000;
 const CUSTOMERS_STALE_MS = 600000;
 
+function firstReadableCity(orders) {
+  return orders.map((order) => order.shipping_address?.city).find((value) => {
+    const city = String(value || '').trim();
+    return city && !/^\\+?[\\d\\s()-]+$/.test(city);
+  }) || '';
+}
+
 function summarizeOrders(orders) {
   const validSpend = orders.filter((order) => !NON_SPENDING_STATUSES.has(order.status));
   return {
@@ -50,7 +57,7 @@ async function fetchCustomersFresh() {
       fullName: profile.full_name || customerOrders[0]?.shipping_name || '',
       email: profile.email || customerOrders[0]?.customer_email || '',
       phone: profile.phone || customerOrders[0]?.shipping_phone || '',
-      city: profile.city || customerOrders[0]?.shipping_address?.city || '',
+      city: profile.city || firstReadableCity(customerOrders),
       province: profile.province || '',
       country: profile.country || 'Pakistan',
       addressLine1: profile.address_line1 || '',
@@ -117,7 +124,7 @@ async function fetchCustomerFresh(id) {
     fullName: profile?.full_name || seed?.shipping_name || '',
     email: profile?.email || seed?.customer_email || '',
     phone: profile?.phone || seed?.shipping_phone || '',
-    city: profile?.city || seed?.shipping_address?.city || '',
+    city: profile?.city || firstReadableCity(orders),
     province: profile?.province || '',
     country: profile?.country || 'Pakistan',
     addressLine1: profile?.address_line1 || '',
