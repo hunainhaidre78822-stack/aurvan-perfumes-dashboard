@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import ImageUploader from '../common/ImageUploader';
@@ -74,11 +74,6 @@ export default function ProductForm({ product = null, categories = [] }) {
   const [galleryUrl, setGalleryUrl] = useState('');
   const [galleryError, setGalleryError] = useState('');
   const slugRef = useRef(null);
-
-  const categoryOptions = useMemo(() => {
-    const preset = ['Eau de Parfum', 'Extrait de Parfum', 'Eau de Toilette', 'Attar', 'Body Mist'];
-    return [...new Set([...preset, ...categories.filter(Boolean)])];
-  }, [categories]);
 
   const setField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -233,21 +228,27 @@ export default function ProductForm({ product = null, categories = [] }) {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="product-category">Category <span className="req">*</span></label>
-                <input
+                <div className="flex items-center justify-between gap-2">
+                  <label className="label" htmlFor="product-category">Category <span className="req">*</span></label>
+                  <Link to="/categories" className="text-[10.5px] font-semibold text-[var(--gold-dark)] hover:underline">Manage categories</Link>
+                </div>
+                <select
                   id="product-category"
-                  type="text"
-                  list="product-category-options"
-                  className={`input ${errors.category ? 'has-error' : ''}`}
+                  className={`select ${errors.category ? 'has-error' : ''}`}
                   value={form.category}
                   onChange={(event) => setField('category', event.target.value)}
                   aria-invalid={Boolean(errors.category)}
-                />
-                <datalist id="product-category-options">
-                  {categoryOptions.map((category) => (
-                    <option key={category} value={category} />
+                  required
+                >
+                  <option value="">Select a category</option>
+                  {categories.map((category) => (
+                    <option key={category.id || category.slug || category.name} value={category.name}>{category.name}</option>
                   ))}
-                </datalist>
+                  {form.category && !categories.some((category) => category.name === form.category) && (
+                    <option value={form.category}>{form.category} (currently assigned)</option>
+                  )}
+                </select>
+                {categories.length === 0 && <span className="hint">No categories found. Add one from the Categories page first.</span>}
                 <FormError>{errors.category}</FormError>
               </div>
 
