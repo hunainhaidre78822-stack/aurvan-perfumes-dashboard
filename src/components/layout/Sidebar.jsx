@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   ReceiptText,
   Package,
+  Tags,
   Megaphone,
   Users,
   Settings,
@@ -26,6 +27,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/orders', label: 'Orders', icon: ReceiptText },
       { to: '/products', label: 'Products', icon: Package },
+      { to: '/categories', label: 'Categories', icon: Tags },
       { to: '/promotions', label: 'Promotions', icon: Megaphone },
       { to: '/customers', label: 'Customers', icon: Users },
     ],
