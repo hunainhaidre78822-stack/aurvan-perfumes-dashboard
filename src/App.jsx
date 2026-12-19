@@ -9,6 +9,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Orders = lazy(() => import('./pages/Orders'));
 const OrderDetails = lazy(() => import('./pages/OrderDetails'));
 const Products = lazy(() => import('./pages/Products'));
+const Categories = lazy(() => import('./pages/Categories'));
 const AddProduct = lazy(() => import('./pages/AddProduct'));
 const EditProduct = lazy(() => import('./pages/EditProduct'));
 const Promotions = lazy(() => import('./pages/Promotions'));
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/orders" element={<PageSuspense><Orders /></PageSuspense>} />
           <Route path="/orders/:id" element={<PageSuspense><OrderDetails /></PageSuspense>} />
           <Route path="/products" element={<PageSuspense><Products /></PageSuspense>} />
+          <Route path="/categories" element={<PageSuspense><Categories /></PageSuspense>} />
           <Route path="/products/new" element={<PageSuspense><AddProduct /></PageSuspense>} />
           <Route path="/products/:id/edit" element={<PageSuspense><EditProduct /></PageSuspense>} />
           <Route path="/promotions" element={<PageSuspense><Promotions /></PageSuspense>} />
