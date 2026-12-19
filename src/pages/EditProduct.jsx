@@ -30,7 +30,7 @@ export default function EditProduct() {
         setProduct(row);
         setNotFound(false);
       }
-      setCategories(categoryRows || []);
+      setCategories((categoryRows || []).filter((category) => category.is_active));
     } catch (loadError) {
       setError(getErrorMessage(loadError, 'Unable to load this product.'));
     } finally {
