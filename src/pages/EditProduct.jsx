@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../components/common/PageHeader';
 import ProductForm from '../components/products/ProductForm';
 import { ErrorBlock, LoadingBlock } from '../components/common/StateBlocks';
-import { fetchProduct, fetchProducts } from '../lib/products';
+import { fetchProduct } from '../lib/products';
+import { fetchCategories } from '../lib/categories';
 import { getErrorMessage } from '../lib/supabase';
 
 export default function EditProduct() {
@@ -18,9 +19,9 @@ export default function EditProduct() {
     setLoading(true);
     setError('');
     try {
-      const [row, allRows] = await Promise.all([
+      const [row, categoryRows] = await Promise.all([
         fetchProduct(id),
-        fetchProducts().catch(() => []),
+        fetchCategories(),
       ]);
       if (!row) {
         setNotFound(true);
@@ -29,7 +30,7 @@ export default function EditProduct() {
         setProduct(row);
         setNotFound(false);
       }
-      setCategories([...new Set((allRows || []).map((item) => item.category).filter(Boolean))]);
+      setCategories(categoryRows || []);
     } catch (loadError) {
       setError(getErrorMessage(loadError, 'Unable to load this product.'));
     } finally {
