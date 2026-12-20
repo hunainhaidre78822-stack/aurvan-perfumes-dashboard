@@ -23,6 +23,7 @@ import { formatCurrency, formatDate } from '../utils/format';
 const STATUS_TABS = [
   { key: 'all', label: 'All orders', match: () => true },
   { key: 'pending', label: 'New / Pending', match: (order) => order.status === 'pending' },
+  { key: 'cancellation_requested', label: 'Cancellation requests', match: (order) => order.status === 'cancellation_requested' },
   { key: 'confirmed', label: 'Confirmed', match: (order) => order.status === 'confirmed' },
   { key: 'delivered', label: 'Delivered', match: (order) => order.status === 'delivered' },
   { key: 'cancelled', label: 'Cancelled', match: (order) => order.status === 'cancelled' },
