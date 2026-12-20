@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, CheckCircle2, Mail, PackageCheck } from 'lucide-react';
+import { Ban, CheckCircle2, Mail, PackageCheck, RefreshCw } from 'lucide-react';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { Spinner } from '../common/StateBlocks';
 import { useToast } from '../common/ToastProvider';
@@ -42,6 +42,13 @@ const ACTIONS = {
     confirmLabel: 'Reject request',
     tone: 'primary',
   },
+  retry_refund: {
+    title: 'Retry Safepay refund?',
+    description:
+      'This will submit the full refund again to Safepay. Safepay enforces the original payment limit so an already completed full refund cannot be refunded twice.',
+    confirmLabel: 'Retry refund',
+    tone: 'danger',
+  },
 };
 
 export default function OrderStatusActions({ order, onUpdated, size = 'md', className = '' }) {
@@ -56,22 +63,24 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
   const canDeliver = ['confirmed', 'processing', 'shipped'].includes(status);
   const isPaidSafepay = String(order?.payment_method || '').toLowerCase() === 'safepay' && String(order?.payment_status || '').toLowerCase() === 'paid';
   const isCancellationRequested = status === 'cancellation_requested';
+  const isRefundFailed = status === 'cancelled' && isPaidSafepay && String(order?.refund_status || '').toLowerCase() === 'failed';
   const canCancel = ['pending', 'confirmed', 'processing', 'shipped'].includes(status) && !isPaidSafepay;
   const btnSize = size === 'sm' ? 'btn-sm' : '';
 
   const runAction = async (action) => {
     setBusy(action);
     try {
-      if (action === 'approve_cancellation' || action === 'reject_cancellation') {
-        const result = await reviewSafepayCancellation(order.id, action === 'approve_cancellation' ? 'approve' : 'reject');
+      if (action === 'approve_cancellation' || action === 'reject_cancellation' || action === 'retry_refund') {
+        const decision = action === 'approve_cancellation' ? 'approve' : action === 'reject_cancellation' ? 'reject' : 'retry_refund';
+        const result = await reviewSafepayCancellation(order.id, decision);
         const fresh = await fetchOrder(order.id, { force: true });
         if (fresh) onUpdated?.(fresh);
-        if (action === 'approve_cancellation') {
+        if (action === 'approve_cancellation' || action === 'retry_refund') {
           toast.success(result.refund_status === 'refunded'
-            ? 'Cancellation approved and Safepay refund confirmed.'
+            ? 'Safepay refund confirmed successfully.'
             : result.refund_status === 'failed'
-              ? 'Order cancelled, but Safepay refund failed. Admin attention required.'
-              : 'Cancellation approved. Refund is being processed.');
+              ? 'Safepay refund failed again. Please check the Safepay dashboard.'
+              : 'Safepay refund is being processed.');
         } else {
           toast.success('Cancellation request rejected. Order returned to Pending.');
         }
@@ -113,7 +122,7 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
     }
   };
 
-  if (!canConfirm && !canDeliver && !canCancel && !isCancellationRequested) {
+  if (!canConfirm && !canDeliver && !canCancel && !isCancellationRequested && !isRefundFailed) {
     return null;
   }
 
@@ -132,6 +141,12 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
           <button type="button" className={`btn btn-primary ${btnSize}`} onClick={() => setConfirmAction('delivered')} disabled={Boolean(busy)}>
             {busy === 'delivered' ? <Spinner size={13} /> : <PackageCheck size={14} />}
             Mark delivered
+          </button>
+        )}
+        {isRefundFailed && (
+          <button type="button" className={`btn btn-danger-outline ${btnSize}`} onClick={() => setConfirmAction('retry_refund')} disabled={Boolean(busy)}>
+            {busy === 'retry_refund' ? <Spinner size={13} /> : <RefreshCw size={14} />}
+            Retry refund
           </button>
         )}
         {isCancellationRequested && (
