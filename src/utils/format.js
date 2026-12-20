@@ -1,5 +1,6 @@
 export const ORDER_STATUSES = [
   { value: 'pending', label: 'Pending', tone: 'warning' },
+  { value: 'cancellation_requested', label: 'Cancellation requested', tone: 'warning' },
   { value: 'confirmed', label: 'Confirmed', tone: 'info' },
   { value: 'processing', label: 'Processing', tone: 'info' },
   { value: 'shipped', label: 'Shipped', tone: 'gold' },
