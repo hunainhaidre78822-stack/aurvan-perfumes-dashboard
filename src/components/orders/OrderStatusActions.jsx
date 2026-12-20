@@ -3,7 +3,7 @@ import { Ban, CheckCircle2, Mail, PackageCheck } from 'lucide-react';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { Spinner } from '../common/StateBlocks';
 import { useToast } from '../common/ToastProvider';
-import { changeOrderStatus, sendOrderEmail } from '../../lib/orders';
+import { changeOrderStatus, sendOrderEmail, reviewSafepayCancellation, fetchOrder } from '../../lib/orders';
 import { getErrorMessage } from '../../lib/supabase';
 
 const ACTIONS = {
@@ -28,6 +28,20 @@ const ACTIONS = {
     confirmLabel: 'Cancel order',
     tone: 'danger',
   },
+  approve_cancellation: {
+    title: 'Approve cancellation and refund?',
+    description:
+      'This will cancel the paid Safepay order, restore its stock once, and request a full refund from Safepay. The refund status will update only after Safepay confirms it.',
+    confirmLabel: 'Approve & refund',
+    tone: 'danger',
+  },
+  reject_cancellation: {
+    title: 'Reject cancellation request?',
+    description:
+      'The customer cancellation request will be rejected and the order will return to Pending. No refund will be issued.',
+    confirmLabel: 'Reject request',
+    tone: 'primary',
+  },
 };
 
 export default function OrderStatusActions({ order, onUpdated, size = 'md', className = '' }) {
@@ -40,12 +54,29 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
   const isPending = status === 'pending';
   const canConfirm = isPending;
   const canDeliver = ['confirmed', 'processing', 'shipped'].includes(status);
-  const canCancel = ['pending', 'confirmed', 'processing', 'shipped'].includes(status);
+  const isPaidSafepay = String(order?.payment_method || '').toLowerCase() === 'safepay' && String(order?.payment_status || '').toLowerCase() === 'paid';
+  const isCancellationRequested = status === 'cancellation_requested';
+  const canCancel = ['pending', 'confirmed', 'processing', 'shipped'].includes(status) && !isPaidSafepay;
   const btnSize = size === 'sm' ? 'btn-sm' : '';
 
   const runAction = async (action) => {
     setBusy(action);
     try {
+      if (action === 'approve_cancellation' || action === 'reject_cancellation') {
+        const result = await reviewSafepayCancellation(order.id, action === 'approve_cancellation' ? 'approve' : 'reject');
+        const fresh = await fetchOrder(order.id, { force: true });
+        if (fresh) onUpdated?.(fresh);
+        if (action === 'approve_cancellation') {
+          toast.success(result.refund_status === 'refunded'
+            ? 'Cancellation approved and Safepay refund confirmed.'
+            : result.refund_status === 'failed'
+              ? 'Order cancelled, but Safepay refund failed. Admin attention required.'
+              : 'Cancellation approved. Refund is being processed.');
+        } else {
+          toast.success('Cancellation request rejected. Order returned to Pending.');
+        }
+        return;
+      }
       const result = await changeOrderStatus(order, action);
       onUpdated?.(result.order);
       if (action === 'cancelled') {
@@ -82,7 +113,7 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
     }
   };
 
-  if (!canConfirm && !canDeliver && !canCancel) {
+  if (!canConfirm && !canDeliver && !canCancel && !isCancellationRequested) {
     return null;
   }
 
@@ -103,13 +134,25 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
             Mark delivered
           </button>
         )}
+        {isCancellationRequested && (
+          <>
+            <button type="button" className={`btn btn-danger-outline ${btnSize}`} onClick={() => setConfirmAction('approve_cancellation')} disabled={Boolean(busy)}>
+              {busy === 'approve_cancellation' ? <Spinner size={13} /> : <CheckCircle2 size={14} />}
+              Approve & refund
+            </button>
+            <button type="button" className={`btn btn-outline ${btnSize}`} onClick={() => setConfirmAction('reject_cancellation')} disabled={Boolean(busy)}>
+              {busy === 'reject_cancellation' ? <Spinner size={13} /> : <Ban size={14} />}
+              Reject request
+            </button>
+          </>
+        )}
         {canCancel && (
           <button type="button" className={`btn btn-danger-outline ${btnSize}`} onClick={() => setConfirmAction('cancelled')} disabled={Boolean(busy)}>
             {busy === 'cancelled' ? <Spinner size={13} /> : <Ban size={14} />}
             Cancel order
           </button>
         )}
-        {(isPending || status === 'confirmed' || status === 'delivered') && (
+        {(isPending || status === 'confirmed' || status === 'delivered') && !isCancellationRequested && (
           <button
             type="button"
             className={`btn btn-ghost ${btnSize}`}
