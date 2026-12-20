@@ -148,11 +148,25 @@ export default function OrderDetailPanel({ order }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3.5">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.payment_status} />
+          {order.refund_status && order.refund_status !== 'not_applicable' && <SoftBadge tone={order.refund_status === 'refunded' ? 'success' : order.refund_status === 'failed' ? 'danger' : 'warning'}>Refund: {String(order.refund_status).replace(/_/g, ' ')}</SoftBadge>}
           <SoftBadge tone="neutral">{paymentMethodLabel(order.payment_method)}</SoftBadge>
           <SoftBadge tone="neutral">{currency}</SoftBadge>
         </div>
       </section>
 
+      {order.status === 'cancellation_requested' && (
+        <section className="rounded-xl border border-[#ead7ad] bg-[#fbf7ec] p-4">
+          <h3 className="text-[12px] font-semibold text-[var(--gold-dark)]">Customer cancellation request</h3>
+          <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-soft)]">Requested {order.cancellation_requested_at ? formatDate(order.cancellation_requested_at) : 'recently'}. Review this request and approve or reject it from the order actions.</p>
+        </section>
+      )}
+      {order.status === 'cancelled' && order.payment_method === 'safepay' && (
+        <section className="rounded-xl border border-[var(--line)] bg-[#fcfbf8] p-4">
+          <h3 className="text-[12px] font-semibold text-[var(--ink)]">Safepay refund</h3>
+          <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">Status: {String(order.refund_status || 'not_applicable').replace(/_/g, ' ')}{order.refunded_at ? ` · Completed ${formatDate(order.refunded_at)}` : ''}</p>
+          {order.refund_reference && <p className="mt-1 break-all text-[10px] text-[var(--muted)]">Reference: {order.refund_reference}</p>}
+        </section>
+      )}
       {order.customer_note && (
         <section className="rounded-2xl border border-[#f4dcc2] bg-[var(--warning-bg)] p-4">
           <h3 className="flex items-center gap-2 text-[12px] font-semibold text-[var(--warning)]">
