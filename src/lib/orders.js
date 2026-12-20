@@ -140,3 +140,15 @@ export async function changeOrderStatus(order, nextStatus) {
   }
   return { order: updated, email };
 }
+
+
+export async function reviewSafepayCancellation(orderId, decision, note = '') {
+  const client = requireSupabase();
+  const { data, error } = await client.functions.invoke('safepay-cancellation', {
+    body: { order_id: orderId, decision, note },
+  });
+  if (error) throw error;
+  if (!data?.success) throw new Error(data?.error || 'Cancellation review failed.');
+  invalidateOrders();
+  return data;
+}
