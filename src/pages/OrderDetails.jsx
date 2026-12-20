@@ -122,7 +122,7 @@ export default function OrderDetails() {
               </div>
               <div className="mt-5 border-t border-[var(--line)] pt-4">
                 <OrderStatusActions order={order} onUpdated={(updated) => setOrder((current) => ({ ...current, ...updated }))} />
-                {order.status !== 'cancellation_requested' && !['pending', 'confirmed', 'processing', 'shipped'].includes(order.status) && (
+                {order.status !== 'cancellation_requested' && !(order.status === 'cancelled' && order.refund_status === 'failed') && !['pending', 'confirmed', 'processing', 'shipped'].includes(order.status) && (
                   <p className="text-[12px] leading-relaxed text-[var(--muted)]">
                     {order.status === 'delivered'
                       ? 'This order is complete. No further status changes are available.'
