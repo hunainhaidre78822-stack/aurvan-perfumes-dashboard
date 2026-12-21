@@ -17,8 +17,8 @@ export default function Drawer({ eyebrow = 'DETAILS', title, subtitle, onClose, 
 
   return (
     <div className="drawer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
-      <aside className="drawer-panel thin-scroll" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--line)] bg-white px-5 py-4 sm:px-6 sm:py-5">
+      <aside className="drawer-panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-[var(--line)] bg-white px-5 py-4 sm:px-6 sm:py-5">
           <div>
             <span className="eyebrow mb-1 block">{eyebrow}</span>
             <h2 className="font-display text-[28px] font-semibold leading-none text-[var(--ink)]">{title}</h2>
@@ -28,8 +28,8 @@ export default function Drawer({ eyebrow = 'DETAILS', title, subtitle, onClose, 
             <X size={18} />
           </button>
         </div>
-        <div className="px-5 py-5 sm:px-6">{children}</div>
-        {footer && <div className="sticky bottom-0 border-t border-[var(--line)] bg-white px-5 py-4 sm:px-6">{footer}</div>}
+        <div className="thin-scroll px-5 py-5 sm:px-6" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>{children}</div>
+        {footer && <div className="shrink-0 border-t border-[var(--line)] bg-white px-5 py-4 sm:px-6">{footer}</div>}
       </aside>
     </div>
   );
