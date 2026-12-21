@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Eye,
   ReceiptText,
+  Printer,
   RefreshCw,
   Search,
   X,
@@ -343,6 +344,9 @@ export default function Orders() {
           onClose={() => setSelectedId(null)}
           footer={
             <div className="flex flex-col gap-3">
+              <button type="button" className="btn btn-primary btn-sm w-full" onClick={() => window.print()}>
+                <Printer size={14} /> Generate Invoice
+              </button>
               <OrderStatusActions order={selectedOrder} onUpdated={handleOrderUpdated} size="sm" />
               <Link to={`/orders/${selectedOrder.id}`} className="btn btn-outline btn-sm justify-between">
                 Open full order page <ChevronRight size={14} />
