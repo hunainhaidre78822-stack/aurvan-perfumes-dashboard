@@ -167,6 +167,19 @@ export default function OrderDetailPanel({ order }) {
           {order.refund_reference && <p className="mt-1 break-all text-[10px] text-[var(--muted)]">Reference: {order.refund_reference}</p>}
         </section>
       )}
+
+
+      <div className="invoice-print-root" aria-hidden="true">
+        <div className="invoice-sheet">
+          <header className="invoice-header"><div className="invoice-brand"><img src="/images/aurevan-logo.png" alt="Aurevan" /><div><div className="invoice-brand-name">AUREVAN</div><div className="invoice-brand-tag">FRAGRANCE · LEAVE AN IMPRESSION</div></div></div><div className="invoice-heading">CUSTOMER INVOICE<p>Original · Packed with your order</p></div></header>
+          <div className="invoice-rule" />
+          <section className="invoice-meta"><div><span>INVOICE / ORDER NO.</span><strong>{order.order_number || order.id}</strong></div><div><span>ORDER DATE</span><strong>{formatDate(order.created_at)}</strong></div><div><span>PAYMENT METHOD</span><strong>{paymentMethodLabel(order.payment_method)}</strong></div><div><span>PAYMENT STATUS</span><strong>{String(order.payment_status || 'unpaid').replace(/_/g, ' ').toUpperCase()}</strong></div></section>
+          <section className="invoice-customer"><div><span className="invoice-section-label">BILL TO / CUSTOMER</span><strong>{order.shipping_name || 'Customer'}</strong><p>{order.customer_email || '—'}</p><p>{order.shipping_phone || '—'}</p></div><div><span className="invoice-section-label">SHIP TO</span><strong>{order.shipping_name || 'Customer'}</strong><p>{addressLines.length ? addressLines.join(', ') : 'Address not provided'}</p></div></section>
+          <table className="invoice-table"><thead><tr><th>DESCRIPTION</th><th>SKU</th><th>QTY</th><th>UNIT PRICE</th><th>AMOUNT</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id || `${item.product_id}-${index}`}><td><strong>{item.product_name || 'Product'}</strong></td><td>{item.product_sku || '—'}</td><td>{item.quantity || 0}</td><td>{formatCurrency(item.unit_price, currency)}</td><td>{formatCurrency(item.line_total ?? Number(item.unit_price || 0) * Number(item.quantity || 0), currency)}</td></tr>)}</tbody></table>
+          <section className="invoice-totals"><div><span>Subtotal</span><strong>{formatCurrency(order.subtotal, currency)}</strong></div><div><span>Shipping</span><strong>{formatCurrency(order.shipping_fee ?? 0, currency)}</strong></div>{Number(order.discount_total || 0) > 0 && <div><span>Discount</span><strong>−{formatCurrency(order.discount_total, currency)}</strong></div>}<div className="invoice-grand"><span>Total payable</span><strong>{formatCurrency(order.grand_total, currency)}</strong></div></section>
+          <footer className="invoice-footer"><strong>Thank you for choosing AUREVAN.</strong><p>We hope your fragrance leaves a lasting impression.</p><small>Please keep this invoice for your records. For order assistance, contact us using the details on our official storefront.</small></footer>
+        </div>
+      </div>
       {order.customer_note && (
         <section className="rounded-2xl border border-[#f4dcc2] bg-[var(--warning-bg)] p-4">
           <h3 className="flex items-center gap-2 text-[12px] font-semibold text-[var(--warning)]">
