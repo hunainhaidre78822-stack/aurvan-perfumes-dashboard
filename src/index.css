@@ -1095,3 +1095,44 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Customer parcel invoice: visible only in print preview / PDF. */
+.invoice-print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body, #root { background: #fff !important; min-height: 0 !important; }
+  body * { visibility: hidden !important; }
+  .invoice-print-root, .invoice-print-root * { visibility: visible !important; }
+  .invoice-print-root { display: block !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; color: #211f1b !important; font-family: Arial, sans-serif !important; }
+  .invoice-sheet { width: 100%; padding: 8mm 5mm; background: #fff; }
+  .invoice-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+  .invoice-brand { display: flex; align-items: center; gap: 12px; }
+  .invoice-brand img { width: 66px; height: 66px; object-fit: contain; }
+  .invoice-brand-name { font-family: Georgia, serif; font-size: 25px; letter-spacing: 5px; font-weight: 700; }
+  .invoice-brand-tag { margin-top: 5px; color: #9a7b3e; font-size: 8px; letter-spacing: 1.7px; }
+  .invoice-heading { text-align: right; color: #9a7b3e; font-family: Georgia, serif; font-size: 21px; letter-spacing: 1px; font-weight: 700; }
+  .invoice-heading p { margin-top: 5px; color: #777; font: 10px Arial, sans-serif; letter-spacing: 0; }
+  .invoice-rule { height: 2px; margin: 22px 0; background: #b99a58; }
+  .invoice-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px; background: #f8f6f1; border: 1px solid #e8e1d3; }
+  .invoice-meta div, .invoice-customer div { min-width: 0; }
+  .invoice-meta span, .invoice-section-label { display: block; margin-bottom: 6px; color: #88764e; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+  .invoice-meta strong { display: block; font-size: 10px; overflow-wrap: anywhere; }
+  .invoice-customer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 25px 0; }
+  .invoice-customer strong { display: block; margin: 7px 0; font-size: 13px; }
+  .invoice-customer p { margin: 3px 0; color: #555; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+  .invoice-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  .invoice-table th { padding: 11px 8px; background: #211f1b; color: #e6d2a5; text-align: left; font-size: 8px; letter-spacing: .7px; }
+  .invoice-table td { padding: 12px 8px; border-bottom: 1px solid #e9e4da; vertical-align: top; }
+  .invoice-table th:nth-child(n+3), .invoice-table td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+  .invoice-totals { width: 255px; margin: 22px 0 0 auto; font-size: 10px; }
+  .invoice-totals div { display: flex; justify-content: space-between; gap: 15px; padding: 6px 0; }
+  .invoice-totals span { color: #666; }
+  .invoice-totals .invoice-grand { margin-top: 6px; padding-top: 12px; border-top: 1.5px solid #b99a58; font-size: 13px; font-weight: 700; }
+  .invoice-grand span, .invoice-grand strong { color: #211f1b; }
+  .invoice-footer { margin-top: 55px; padding-top: 17px; border-top: 1px solid #e5dfd2; text-align: center; }
+  .invoice-footer strong { color: #9a7b3e; font: 18px Georgia, serif; }
+  .invoice-footer p { margin: 6px 0 12px; font-size: 10px; }
+  .invoice-footer small { color: #777; font-size: 8px; }
+  button, a { print-color-adjust: exact; }
+}
