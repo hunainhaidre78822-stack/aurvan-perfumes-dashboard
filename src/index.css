@@ -1136,3 +1136,29 @@
   .packing-slip-thanks { margin-top: 3mm; padding-top: 2mm; border-top: .2mm solid #e5dfd2; text-align: center; color: #9a7b3e; font: 8pt Georgia, serif; }
   button, a { print-color-adjust: exact; }
 }
+
+
+/* Full Aurevan logo lockup in the dark admin navigation. */
+.sidebar-logo {
+  min-height: 118px;
+  justify-content: center;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.sidebar-logo > a {
+  width: 100%;
+  justify-content: center;
+}
+.sidebar-logo .sidebar-brand-logo {
+  display: block;
+  width: min(100%, 176px);
+  height: 82px;
+  flex: 0 1 auto;
+  border-radius: 0;
+  object-fit: contain;
+  object-position: center;
+}
+@media (max-width: 640px) {
+  .sidebar-logo { min-height: 108px; }
+  .sidebar-logo .sidebar-brand-logo { width: min(100%, 160px); height: 76px; }
+}
