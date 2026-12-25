@@ -58,7 +58,7 @@ export default function Sidebar({ open, onClose }) {
     <aside className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Admin navigation">
       <div className="sidebar-logo">
         <Link to="/dashboard" className="flex items-center gap-3" onClick={onClose}>
-          <img src="/images/favicon.png" alt="" className="h-11 w-11 rounded-xl border border-white/10 object-cover" />
+          <img src="/images/aurevan-logo.png" alt="Aurevan Fragrance" className="sidebar-brand-logo" />
           <span>
             <span className="block font-display text-[21px] font-semibold leading-none tracking-[0.2em] text-white">AUREVAN</span>
             <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.28em] text-[var(--gold)]">Admin Workspace</span>
