@@ -3,10 +3,12 @@ import { Ban, CheckCircle2, Mail, PackageCheck, RefreshCw } from 'lucide-react';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { Spinner } from '../common/StateBlocks';
 import { useToast } from '../common/ToastProvider';
-import { changeOrderStatus, sendOrderEmail, reviewSafepayCancellation, fetchOrder } from '../../lib/orders';
+import { changeOrderStatus, updateOrderPaymentStatus, sendOrderEmail, reviewSafepayCancellation, fetchOrder } from '../../lib/orders';
 import { getErrorMessage } from '../../lib/supabase';
 
 const ACTIONS = {
+  mark_paid: { title: 'Mark COD payment as paid?', description: 'Confirm that the cash for this Cash on Delivery order has been received. The payment status will change to PAID.', confirmLabel: 'Mark as Paid', tone: 'primary' },
+  mark_unpaid: { title: 'Mark COD payment as unpaid?', description: 'This will change the payment status back to UNPAID. Use this only if the cash has not been received or the previous status was incorrect.', confirmLabel: 'Mark as Unpaid', tone: 'danger' },
   confirmed: {
     title: 'Confirm this order?',
     description:
@@ -65,11 +67,21 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
   const isCancellationRequested = status === 'cancellation_requested';
   const isRefundFailed = status === 'cancelled' && isPaidSafepay && String(order?.refund_status || '').toLowerCase() === 'failed';
   const canCancel = ['pending', 'confirmed', 'processing', 'shipped'].includes(status) && !isPaidSafepay;
+  const isCod = String(order?.payment_method || '').toLowerCase() === 'cod';
+  const canManageCodPayment = isCod && ['confirmed', 'processing', 'shipped', 'delivered'].includes(status) && String(order?.payment_status || '').toLowerCase() !== 'refunded';
+  const paymentStatus = String(order?.payment_status || 'unpaid').toLowerCase();
   const btnSize = size === 'sm' ? 'btn-sm' : '';
 
   const runAction = async (action) => {
     setBusy(action);
     try {
+      if (action === 'mark_paid' || action === 'mark_unpaid') {
+        const nextPaymentStatus = action === 'mark_paid' ? 'paid' : 'unpaid';
+        const updated = await updateOrderPaymentStatus(order, nextPaymentStatus);
+        onUpdated?.(updated);
+        toast.success('COD payment marked ' + nextPaymentStatus.toUpperCase() + '.');
+        return;
+      }
       if (action === 'approve_cancellation' || action === 'reject_cancellation' || action === 'retry_refund') {
         const decision = action === 'approve_cancellation' ? 'approve' : action === 'reject_cancellation' ? 'reject' : 'retry_refund';
         const result = await reviewSafepayCancellation(order.id, decision);
@@ -122,7 +134,7 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
     }
   };
 
-  if (!canConfirm && !canDeliver && !canCancel && !isCancellationRequested && !isRefundFailed) {
+  if (!canConfirm && !canDeliver && !canCancel && !isCancellationRequested && !isRefundFailed && !canManageCodPayment) {
     return null;
   }
 
@@ -135,6 +147,18 @@ export default function OrderStatusActions({ order, onUpdated, size = 'md', clas
           <button type="button" className={`btn btn-primary ${btnSize}`} onClick={() => setConfirmAction('confirmed')} disabled={Boolean(busy)}>
             {busy === 'confirmed' ? <Spinner size={13} /> : <CheckCircle2 size={14} />}
             Confirm order
+          </button>
+        )}
+        {canManageCodPayment && paymentStatus !== 'paid' && (
+          <button type="button" className={'btn btn-primary ' + btnSize} onClick={() => setConfirmAction('mark_paid')} disabled={Boolean(busy)}>
+            {busy === 'mark_paid' ? <Spinner size={13} /> : <CheckCircle2 size={14} />}
+            Mark Paid
+          </button>
+        )}
+        {canManageCodPayment && paymentStatus === 'paid' && (
+          <button type="button" className={'btn btn-outline ' + btnSize} onClick={() => setConfirmAction('mark_unpaid')} disabled={Boolean(busy)}>
+            {busy === 'mark_unpaid' ? <Spinner size={13} /> : <RefreshCw size={14} />}
+            Mark Unpaid
           </button>
         )}
         {canDeliver && (
