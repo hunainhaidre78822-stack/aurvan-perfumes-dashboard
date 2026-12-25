@@ -127,7 +127,7 @@ export default function OrderDetails() {
                 <OrderStatusActions order={order} onUpdated={(updated) => setOrder((current) => ({ ...current, ...updated }))} />
                 {order.status !== 'cancellation_requested' && !(order.status === 'cancelled' && order.refund_status === 'failed') && !['pending', 'confirmed', 'processing', 'shipped'].includes(order.status) && (
                   <p className="text-[12px] leading-relaxed text-[var(--muted)]">
-                    {order.status === 'delivered'
+                    {order.status === 'delivered' && String(order.payment_method || '').toLowerCase() !== 'cod'
                       ? 'This order is complete. No further status changes are available.'
                       : 'No further status changes are available for this order.'}
                   </p>
