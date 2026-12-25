@@ -1097,42 +1097,42 @@
 }
 
 
-/* Customer parcel invoice: visible only in print preview / PDF. */
-.invoice-print-root { display: none; }
+/* A4 packing slips: four compact order slips per sheet. */
+.packing-slips-print-root { display: none; }
 @media print {
-  @page { size: A4; margin: 14mm; }
+  @page { size: A4 portrait; margin: 7mm; }
   html, body, #root { background: #fff !important; min-height: 0 !important; }
   body * { visibility: hidden !important; }
-  .invoice-print-root, .invoice-print-root * { visibility: visible !important; }
-  .invoice-print-root { display: block !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; color: #211f1b !important; font-family: Arial, sans-serif !important; }
-  .invoice-sheet { width: 100%; padding: 8mm 5mm; background: #fff; }
-  .invoice-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-  .invoice-brand { display: flex; align-items: center; gap: 12px; }
-  .invoice-brand img { width: 66px; height: 66px; object-fit: contain; }
-  .invoice-brand-name { font-family: Georgia, serif; font-size: 25px; letter-spacing: 5px; font-weight: 700; }
-  .invoice-brand-tag { margin-top: 5px; color: #9a7b3e; font-size: 8px; letter-spacing: 1.7px; }
-  .invoice-heading { text-align: right; color: #9a7b3e; font-family: Georgia, serif; font-size: 21px; letter-spacing: 1px; font-weight: 700; }
-  .invoice-heading p { margin-top: 5px; color: #777; font: 10px Arial, sans-serif; letter-spacing: 0; }
-  .invoice-rule { height: 2px; margin: 22px 0; background: #b99a58; }
-  .invoice-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px; background: #f8f6f1; border: 1px solid #e8e1d3; }
-  .invoice-meta div, .invoice-customer div { min-width: 0; }
-  .invoice-meta span, .invoice-section-label { display: block; margin-bottom: 6px; color: #88764e; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
-  .invoice-meta strong { display: block; font-size: 10px; overflow-wrap: anywhere; }
-  .invoice-customer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 25px 0; }
-  .invoice-customer strong { display: block; margin: 7px 0; font-size: 13px; }
-  .invoice-customer p { margin: 3px 0; color: #555; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
-  .invoice-table { width: 100%; border-collapse: collapse; font-size: 10px; }
-  .invoice-table th { padding: 11px 8px; background: #211f1b; color: #e6d2a5; text-align: left; font-size: 8px; letter-spacing: .7px; }
-  .invoice-table td { padding: 12px 8px; border-bottom: 1px solid #e9e4da; vertical-align: top; }
-  .invoice-table th:nth-child(n+3), .invoice-table td:nth-child(n+3) { text-align: right; white-space: nowrap; }
-  .invoice-totals { width: 255px; margin: 22px 0 0 auto; font-size: 10px; }
-  .invoice-totals div { display: flex; justify-content: space-between; gap: 15px; padding: 6px 0; }
-  .invoice-totals span { color: #666; }
-  .invoice-totals .invoice-grand { margin-top: 6px; padding-top: 12px; border-top: 1.5px solid #b99a58; font-size: 13px; font-weight: 700; }
-  .invoice-grand span, .invoice-grand strong { color: #211f1b; }
-  .invoice-footer { margin-top: 55px; padding-top: 17px; border-top: 1px solid #e5dfd2; text-align: center; }
-  .invoice-footer strong { color: #9a7b3e; font: 18px Georgia, serif; }
-  .invoice-footer p { margin: 6px 0 12px; font-size: 10px; }
-  .invoice-footer small { color: #777; font-size: 8px; }
+  .packing-slips-print-root, .packing-slips-print-root * { visibility: visible !important; }
+  .packing-slips-print-root { display: block !important; position: absolute !important; left: 0 !important; top: 0 !important; width: 196mm !important; color: #211f1b !important; font-family: Arial, sans-serif !important; }
+  .packing-slips-page { width: 196mm; height: 283mm; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; break-after: page; page-break-after: always; overflow: hidden; }
+  .packing-slips-page:last-child { break-after: auto; page-break-after: auto; }
+  .packing-slip { min-width: 0; min-height: 0; overflow: hidden; border: .35mm solid #d9cfb8; border-radius: 2mm; padding: 5mm; display: flex; flex-direction: column; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+  .packing-slip-head { display: flex; justify-content: space-between; align-items: center; gap: 3mm; }
+  .packing-slip-brand { display: flex; align-items: center; gap: 2.5mm; min-width: 0; }
+  .packing-slip-brand img { width: 13mm; height: 13mm; object-fit: contain; }
+  .packing-slip-brand strong { display: block; font: 700 13pt Georgia, serif; letter-spacing: 2px; }
+  .packing-slip-brand small { display: block; margin-top: 1mm; color: #9a7b3e; font-size: 5.5pt; letter-spacing: .7px; }
+  .packing-slip-label { text-align: right; color: #9a7b3e; font: 700 10pt Georgia, serif; letter-spacing: .7px; }
+  .packing-slip-label small { display: block; margin-top: 1mm; color: #777; font: 6pt Arial, sans-serif; letter-spacing: 0; }
+  .packing-slip-rule { height: .5mm; margin: 3mm 0; background: #b99a58; flex: 0 0 auto; }
+  .packing-slip-order { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2mm; padding: 2.5mm; background: #f8f6f1; border: .2mm solid #e8e1d3; }
+  .packing-slip-order small, .packing-slip-address > small, .packing-slip-bottom small { display: block; margin-bottom: 1mm; color: #88764e; font-size: 5.5pt; font-weight: 700; letter-spacing: .6px; }
+  .packing-slip-order strong { display: block; font-size: 7pt; overflow-wrap: anywhere; }
+  .packing-slip-address { display: grid; gap: 1mm; margin: 3mm 0; font-size: 7pt; line-height: 1.35; }
+  .packing-slip-address strong { font-size: 8pt; }
+  .packing-slip-address span { overflow-wrap: anywhere; }
+  .packing-slip-items { width: 100%; border-collapse: collapse; font-size: 7pt; }
+  .packing-slip-items th { padding: 2mm; background: #211f1b; color: #e6d2a5; text-align: left; font-size: 5.5pt; letter-spacing: .5px; }
+  .packing-slip-items th:last-child, .packing-slip-items td:last-child { width: 13mm; text-align: center; }
+  .packing-slip-items td { padding: 2mm; border-bottom: .2mm solid #e9e4da; vertical-align: top; }
+  .packing-slip-items td strong { display: block; font-size: 7pt; }
+  .packing-slip-items td small { display: block; margin-top: .5mm; color: #777; font-size: 5.5pt; }
+  .packing-slip-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin-top: auto; padding-top: 3mm; border-top: .25mm solid #e5dfd2; }
+  .packing-slip-bottom strong { display: block; font-size: 7pt; overflow-wrap: anywhere; }
+  .packing-slip-total { text-align: right; }
+  .packing-slip-total strong { font: 700 12pt Georgia, serif; }
+  .packing-slip-note { margin-top: 2mm; padding: 2mm; background: #faf8f4; font-size: 6pt; overflow-wrap: anywhere; }
+  .packing-slip-thanks { margin-top: 3mm; padding-top: 2mm; border-top: .2mm solid #e5dfd2; text-align: center; color: #9a7b3e; font: 8pt Georgia, serif; }
   button, a { print-color-adjust: exact; }
 }
