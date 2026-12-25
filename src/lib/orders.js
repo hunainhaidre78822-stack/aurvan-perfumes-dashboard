@@ -48,6 +48,29 @@ const STATUS_TIMESTAMP_FIELDS = {
   delivered: 'delivered_at',
 };
 
+export async function updateOrderPaymentStatus(order, paymentStatus) {
+  const client = requireSupabase();
+  if (String(order?.payment_method || '').toLowerCase() !== 'cod') {
+    throw new Error('Manual payment updates are only available for Cash on Delivery orders.');
+  }
+  if (!['paid', 'unpaid'].includes(String(paymentStatus).toLowerCase())) {
+    throw new Error('Payment status must be Paid or Unpaid.');
+  }
+  if (String(order?.payment_status || '').toLowerCase() === 'refunded') {
+    throw new Error('A refunded order payment status cannot be changed.');
+  }
+  const { data, error } = await client
+    .from('orders')
+    .update({ payment_status: paymentStatus })
+    .eq('id', order.id)
+    .eq('payment_method', 'cod')
+    .select(ORDER_SELECT)
+    .single();
+  if (error) throw error;
+  invalidateOrders();
+  return normalizeOrder(data);
+}
+
 export async function updateOrderStatus(orderId, status) {
   const client = requireSupabase();
   const patch = { status };
