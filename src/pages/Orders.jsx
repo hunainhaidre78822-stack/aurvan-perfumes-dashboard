@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
-  CheckSquare,
   ChevronRight,
   Eye,
   ReceiptText,
