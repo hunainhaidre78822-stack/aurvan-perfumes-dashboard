@@ -59,10 +59,6 @@ export default function Sidebar({ open, onClose }) {
       <div className="sidebar-logo">
         <Link to="/dashboard" className="flex items-center gap-3" onClick={onClose}>
           <img src="/images/aurevan-logo.png" alt="Aurevan Fragrance" className="sidebar-brand-logo" />
-          <span>
-            <span className="block font-display text-[21px] font-semibold leading-none tracking-[0.2em] text-white">AUREVAN</span>
-            <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.28em] text-[var(--gold)]">Admin Workspace</span>
-          </span>
         </Link>
         <button type="button" className="sidebar-close btn btn-icon ml-auto text-white/60 hover:bg-white/10 hover:text-white" onClick={onClose} aria-label="Close menu">
           <X size={17} />
