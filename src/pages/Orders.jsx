@@ -371,7 +371,7 @@ export default function Orders() {
             </div>
           }
         >
-          <OrderDetailPanel order={selectedOrder} />
+          <OrderDetailPanel order={selectedOrder} showPackingSlipPrint={selectedSlipOrders.length === 0} />
         </Drawer>
       )}
     </>
