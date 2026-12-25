@@ -39,5 +39,7 @@ function PackingSlip({ order }) {
 
 export default function PackingSlipPrint({ orders = [] }) {
   if (!orders.length) return null;
-  return <div className="packing-slips-print-root" aria-hidden="true"><div className="packing-slips-grid">{orders.map(order => <PackingSlip key={order.id} order={order} />)}</div></div>;
+  const pages = [];
+  for (let index = 0; index < orders.length; index += 4) pages.push(orders.slice(index, index + 4));
+  return <div className="packing-slips-print-root" aria-hidden="true">{pages.map((page, index) => <section className="packing-slips-page" key={page[0]?.id || index}>{page.map(order => <PackingSlip key={order.id} order={order} />)}</section>)}</div>;
 }
