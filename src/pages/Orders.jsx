@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
+  CheckSquare,
   ChevronRight,
   Eye,
   ReceiptText,
@@ -16,6 +17,7 @@ import { EmptyBlock, ErrorBlock, Spinner, TableSkeleton } from '../components/co
 import { OrderStatusBadge, PaymentStatusBadge } from '../components/common/StatusBadge';
 import OrderDetailPanel from '../components/orders/OrderDetailPanel';
 import OrderStatusActions from '../components/orders/OrderStatusActions';
+import PackingSlipPrint from '../components/orders/PackingSlipPrint';
 import { fetchOrders } from '../lib/orders';
 import { getErrorMessage } from '../lib/supabase';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
@@ -56,6 +58,7 @@ export default function Orders() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
   const load = useCallback(async ({ silent = false, force = false } = {}) => {
     if (!silent) setLoading(true);
@@ -128,6 +131,10 @@ export default function Orders() {
   );
 
   const hasFilters = Boolean(search || fromDate || toDate || statusTab !== 'all');
+  const selectedSlipOrders = useMemo(() => selectedOrderIds.map((id) => orders.find((order) => order.id === id)).filter(Boolean), [orders, selectedOrderIds]);
+  const allVisibleSelected = filteredOrders.length > 0 && filteredOrders.every((order) => selectedOrderIds.includes(order.id));
+  const toggleOrderSelection = (id) => setSelectedOrderIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  const toggleVisibleSelection = () => setSelectedOrderIds((current) => allVisibleSelected ? current.filter((id) => !filteredOrders.some((order) => order.id === id)) : [...new Set([...current, ...filteredOrders.map((order) => order.id)])]);
 
   const clearFilters = () => {
     setSearch('');
@@ -189,6 +196,12 @@ export default function Orders() {
             ))}
           </div>
 
+          {selectedOrderIds.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--gold)]/40 bg-[#fbf8f0] px-4 py-3">
+              <div><strong className="text-[13px]">{selectedOrderIds.length} orders selected</strong><p className="text-[11px] text-[var(--muted)]">Print four packing slips per A4 sheet.</p></div>
+              <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}><Printer size={13} /> Generate {selectedOrderIds.length} slips</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedOrderIds([])}>Clear selection</button></div>
+            </div>
+          )}
           <div className="card card-pad grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto] lg:items-end">
             <div className="field">
               <label className="label" htmlFor="orders-search">Search orders</label>
@@ -245,6 +258,7 @@ export default function Orders() {
                 <table className="data-table">
                   <thead>
                     <tr>
+                      <th><input aria-label="Select all visible orders" type="checkbox" checked={allVisibleSelected} onChange={toggleVisibleSelection} /></th>
                       <th>Order</th>
                       <th>Customer</th>
                       <th>Items</th>
@@ -262,6 +276,7 @@ export default function Orders() {
                       const city = address && typeof address === 'object' ? (address.city || address.province || address.country || '') : '';
                       return (
                         <tr key={order.id} className="cursor-pointer" onClick={() => setSelectedId(order.id)}>
+                          <td><input aria-label={'Select order ' + (order.order_number || order.id)} type="checkbox" checked={selectedOrderIds.includes(order.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleOrderSelection(order.id)} /></td>
                           <td>
                             <Link
                               to={`/orders/${order.id}`}
@@ -335,6 +350,8 @@ export default function Orders() {
           )}
         </div>
       )}
+
+      {selectedSlipOrders.length > 0 && <PackingSlipPrint orders={selectedSlipOrders} />}
 
       {selectedOrder && (
         <Drawer
