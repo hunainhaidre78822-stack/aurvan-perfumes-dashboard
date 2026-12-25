@@ -170,7 +170,7 @@ export default function OrderDetailPanel({ order, showPackingSlipPrint = true })
       )}
 
 
-      {showPackingSlipPrint && <PackingSlipPrint orders={[order]} />
+      {showPackingSlipPrint && <PackingSlipPrint orders={[order]} />}
       {order.customer_note && (
         <section className="rounded-2xl border border-[#f4dcc2] bg-[var(--warning-bg)] p-4">
           <h3 className="flex items-center gap-2 text-[12px] font-semibold text-[var(--warning)]">
