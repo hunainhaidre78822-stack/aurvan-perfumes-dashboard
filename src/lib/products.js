@@ -67,6 +67,10 @@ export function buildProductPayload(form) {
     accent_color: String(form.accent_color || '').trim() || null,
     is_active: Boolean(form.is_active),
     is_featured: Boolean(form.is_featured),
+    is_new_arrival: Boolean(form.is_new_arrival),
+    is_coming_soon: Boolean(form.is_coming_soon),
+    coming_soon_sort_order: Math.max(0, Math.trunc(Number(form.coming_soon_sort_order || 0))),
+    collection_slugs: Array.isArray(form.collection_slugs) ? [...new Set(form.collection_slugs.filter(Boolean))] : [],
     sort_order: Number.isFinite(Number(form.sort_order)) ? Math.trunc(Number(form.sort_order)) : 0,
   };
 }

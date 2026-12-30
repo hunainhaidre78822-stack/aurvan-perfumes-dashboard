@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
+import { ImagePlus, Plus, Save, Settings2, Trash2, X } from 'lucide-react';
 import ImageUploader from '../common/ImageUploader';
 import { Spinner } from '../common/StateBlocks';
 import { useToast } from '../common/ToastProvider';
+import SizeManagerDialog from './SizeManagerDialog';
 import {
   buildProductPayload,
   createProduct,
@@ -11,6 +12,7 @@ import {
   validateProductForm,
 } from '../../lib/products';
 import { getErrorMessage } from '../../lib/supabase';
+import { fetchProductSizes } from '../../lib/sizes';
 import { resolveMediaUrl, slugify } from '../../utils/format';
 
 const EMPTY_FORM = {
@@ -30,6 +32,10 @@ const EMPTY_FORM = {
   accent_color: '',
   is_active: true,
   is_featured: false,
+  is_new_arrival: false,
+  is_coming_soon: false,
+  coming_soon_sort_order: '0',
+  collection_slugs: [],
   sort_order: '0',
 };
 
@@ -53,6 +59,10 @@ export function productToForm(product) {
     accent_color: product.accent_color || '',
     is_active: Boolean(product.is_active),
     is_featured: Boolean(product.is_featured),
+    is_new_arrival: Boolean(product.is_new_arrival),
+    is_coming_soon: Boolean(product.is_coming_soon),
+    coming_soon_sort_order: String(product.coming_soon_sort_order ?? 0),
+    collection_slugs: Array.isArray(product.collection_slugs) ? product.collection_slugs : [],
     sort_order: String(product.sort_order ?? 0),
   };
 }
@@ -70,10 +80,30 @@ export default function ProductForm({ product = null, categories = [] }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [productSizes, setProductSizes] = useState([]);
+  const [sizeManagerOpen, setSizeManagerOpen] = useState(false);
+  const [sizeLoadError, setSizeLoadError] = useState('');
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [galleryUrl, setGalleryUrl] = useState('');
   const [galleryError, setGalleryError] = useState('');
   const slugRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchProductSizes().then((rows) => { if (active) { setProductSizes(rows); setSizeLoadError(''); } })
+      .catch((error) => { if (active) setSizeLoadError(getErrorMessage(error, 'Could not load saved sizes.')); });
+    return () => { active = false; };
+  }, []);
+
+  const reloadProductSizes = async () => {
+    try {
+      const rows = await fetchProductSizes({ force: true });
+      setProductSizes(rows);
+      setSizeLoadError('');
+    } catch (error) {
+      setSizeLoadError(getErrorMessage(error, 'Could not load saved sizes.'));
+    }
+  };
 
   const setField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -253,15 +283,41 @@ export default function ProductForm({ product = null, categories = [] }) {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="product-size">Size</label>
-                <input
-                  id="product-size"
-                  type="text"
-                  className="input"
-                  placeholder="50 ml"
-                  value={form.size}
-                  onChange={(event) => setField('size', event.target.value)}
-                />
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="label" htmlFor="product-size">Size</label>
+                  <button type="button" className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--gold-dark)] hover:underline" onClick={() => setSizeManagerOpen(true)}><Settings2 size={13}/> Manage sizes</button>
+                </div>
+                <select id="product-size" className="select" value={form.size} onChange={(event) => setField('size', event.target.value)}>
+                  {!productSizes.some((item) => item.name === form.size) && form.size && <option value={form.size}>{form.size} (currently assigned)</option>}
+                  {productSizes.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+                  {!form.size && <option value="">Select a size</option>}
+                </select>
+                {sizeLoadError ? <span className="field-error">{sizeLoadError} Use Manage sizes to add saved options.</span> : <span className="hint">Choose a saved size or add one with Manage sizes.</span>}
+              </div>
+
+              <div className="field sm:col-span-2">
+                <span className="label">Storefront collections</span>
+                <p className="hint mb-2">Choose every collection page where this fragrance should appear. Its product category stays separate.</p>
+                <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3 sm:grid-cols-2">
+                  {categories.filter((item) => item.show_on_homepage || form.collection_slugs.includes(item.slug)).length ? categories
+                    .filter((item) => item.show_on_homepage || form.collection_slugs.includes(item.slug))
+                    .map((item) => (
+                      <label className="checkbox-row" key={item.slug || item.id}>
+                        <input
+                          type="checkbox"
+                          checked={form.collection_slugs.includes(item.slug)}
+                          onChange={(event) => {
+                            const next = event.target.checked
+                              ? [...new Set([...form.collection_slugs, item.slug])]
+                              : form.collection_slugs.filter((slug) => slug !== item.slug);
+                            setField('collection_slugs', next);
+                          }}
+                        />
+                        <span><strong>{item.name}</strong><small>{item.display_title || 'Collection page'}</small></span>
+                      </label>
+                    ))
+                    : <span className="hint">Create and activate collections from the Categories page first.</span>}
+                </div>
               </div>
 
               <div className="field sm:col-span-2">
@@ -363,6 +419,7 @@ export default function ProductForm({ product = null, categories = [] }) {
                   value={form.badge}
                   onChange={(event) => setField('badge', event.target.value)}
                 />
+                <span className="hint">Assign this product to Pocket Tester Collection to show it in the homepage Pocket testers section. A TESTER badge also includes it.</span>
               </div>
 
               <div className="field">
@@ -469,9 +526,36 @@ export default function ProductForm({ product = null, categories = [] }) {
                 />
                 <span>
                   <strong>Featured product</strong>
-                  <small>Surfaced in featured / new collections on the storefront.</small>
+                  <small>Shown in the homepage featured fragrance showcase.</small>
                 </span>
               </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={form.is_new_arrival}
+                  onChange={(event) => setField('is_new_arrival', event.target.checked)}
+                />
+                <span>
+                  <strong>New arrival</strong>
+                  <small>Shown in the homepage new arrivals shelf.</small>
+                </span>
+              </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={form.is_coming_soon}
+                  onChange={(event) => setField('is_coming_soon', event.target.checked)}
+                />
+                <span>
+                  <strong>Coming soon</strong>
+                  <small>Turn on to show this product in Coming Soon at any size. Set Sort order to choose its position.</small>
+                </span>
+              </label>
+              {form.is_coming_soon && <div className="field rounded-xl border border-[var(--line)] bg-[#fcfbf8] p-3">
+                <label className="label" htmlFor="product-coming-soon-order">Coming Soon order</label>
+                <input id="product-coming-soon-order" type="number" min="0" step="1" className="input mt-1" value={form.coming_soon_sort_order} onChange={(event) => setField('coming_soon_sort_order', event.target.value)} />
+                <span className="hint">Lower numbers appear first in the Coming Soon sections. This is separate from the regular product sort order.</span>
+              </div>}
             </div>
 
             <div className="field mt-4">
@@ -550,6 +634,7 @@ export default function ProductForm({ product = null, categories = [] }) {
           </div>
         </aside>
       </div>
+      {sizeManagerOpen && <SizeManagerDialog onClose={() => setSizeManagerOpen(false)} onChanged={reloadProductSizes}/>}
     </form>
   );
 }

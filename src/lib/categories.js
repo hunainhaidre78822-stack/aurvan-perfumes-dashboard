@@ -24,7 +24,7 @@ function normalizeCategory(input) {
     display_title: String(input.display_title || '').trim() || null,
     caption: String(input.caption || '').trim() || null,
     image_url: String(input.image_url || '').trim() || null,
-    target_url: String(input.target_url || '#bestsellers').trim() || '#bestsellers',
+    target_url: `/collections/${slug}`,
     sort_order: Math.max(0, Number.parseInt(input.sort_order, 10) || 0),
     show_on_homepage: Boolean(input.show_on_homepage),
     is_active: Boolean(input.is_active),

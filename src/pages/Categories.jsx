@@ -8,9 +8,10 @@ import { useToast } from '../components/common/ToastProvider';
 import { createCategory, deleteCategory, fetchCategories, updateCategory } from '../lib/categories';
 import { fetchProducts } from '../lib/products';
 import { getErrorMessage } from '../lib/supabase';
+import { slugify } from '../utils/format';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 
-const EMPTY = { name: '', display_title: '', caption: '', image_url: '', target_url: '#bestsellers', sort_order: '100', show_on_homepage: false, is_active: true };
+const EMPTY = { name: '', display_title: '', caption: '', image_url: '', sort_order: '100', show_on_homepage: false, is_active: true };
 
 export default function Categories() {
   const toast = useToast();
@@ -51,7 +52,7 @@ export default function Categories() {
   const reset = () => { setForm(EMPTY); setEditing(null); };
   const edit = (c) => {
     setEditing(c);
-    setForm({ name: c.name || '', display_title: c.display_title || '', caption: c.caption || '', image_url: c.image_url || '', target_url: c.target_url || '#bestsellers', sort_order: String(c.sort_order ?? 100), show_on_homepage: Boolean(c.show_on_homepage), is_active: Boolean(c.is_active) });
+    setForm({ name: c.name || '', display_title: c.display_title || '', caption: c.caption || '', image_url: c.image_url || '', sort_order: String(c.sort_order ?? 100), show_on_homepage: Boolean(c.show_on_homepage), is_active: Boolean(c.is_active) });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const submit = async (e) => {
@@ -84,7 +85,7 @@ export default function Categories() {
           <ImageUploader label="Category / collection image" value={form.image_url} onChange={(v) => setField('image_url', v)} folder="categories" previewClassName="aspect-[16/10] w-full object-cover" helperText="Upload the homepage tile image. JPG, PNG or WEBP, max 5 MB." />
           <div className="grid grid-cols-2 gap-3">
             <div className="field"><label className="label" htmlFor="category-order">Display order</label><input id="category-order" type="number" min="0" className="input" value={form.sort_order} onChange={(e) => setField('sort_order', e.target.value)} /></div>
-            <div className="field"><label className="label" htmlFor="category-target">Tile link</label><select id="category-target" className="select" value={form.target_url} onChange={(e) => setField('target_url', e.target.value)}><option value="#bestsellers">Best sellers</option><option value="#coming-soon">Coming soon</option><option value="#collections">Collections</option></select></div>
+            <div className="field"><label className="label" htmlFor="category-target">Collection page</label><input id="category-target" className="input" value={form.name.trim() ? `/collections/${slugify(form.name)}` : 'Enter a category name'} readOnly /><span className="hint">Generated from the category label.</span></div>
           </div>
           <div className="grid gap-2 rounded-xl border border-[var(--line)] p-3">
             <label className="checkbox-row"><input type="checkbox" checked={form.show_on_homepage} onChange={(e) => setField('show_on_homepage', e.target.checked)} /><span><strong>Show on homepage</strong><small>Display this category as a collection tile.</small></span></label>

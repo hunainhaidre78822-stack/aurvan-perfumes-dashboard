@@ -1166,19 +1166,19 @@
 
 /* Updated full Aurevan brand mark in the admin sidebar. */
 .sidebar-logo {
-  min-height: 176px;
-  padding: 14px 18px;
+  min-height: 112px;
+  padding: 10px 14px;
 }
 .sidebar-logo .sidebar-brand-logo {
-  width: min(100%, 132px);
-  height: 150px;
+  width: min(100%, 112px);
+  height: 88px;
   object-fit: contain;
   object-position: center;
 }
 @media (max-width: 640px) {
-  .sidebar-logo { min-height: 164px; }
+  .sidebar-logo { min-height: 104px; }
   .sidebar-logo .sidebar-brand-logo {
-    width: min(100%, 122px);
-    height: 138px;
+    width: min(100%, 104px);
+    height: 82px;
   }
 }

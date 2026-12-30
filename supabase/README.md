@@ -16,14 +16,21 @@ Do **not** create a separate Supabase project for the admin dashboard.
 | `migrations/202612180002_media_storage_bucket.sql` | Creates the public `aurvans-media` bucket (5 MB, JPG/PNG/WEBP/AVIF/GIF) with public read and admin-only write/delete policies. |
 | `migrations/202612180003_skip_admin_customer_profiles.sql` | Updates `handle_new_customer()` so admin accounts (`raw_app_meta_data.role = 'admin'`) are not inserted into `customer_profiles`. Customer signup is unchanged. |
 | `migrations/202612190001_product_categories.sql` | Creates the admin-managed `product_categories` table, seeds existing product categories, adds public read/admin CRUD RLS and Realtime. |
+| `migrations/202612190002_unified_homepage_collections.sql` | Adds homepage collection presentation fields to product categories and seeds the featured collection tiles. |
+| `migrations/202612190003_product_new_arrivals.sql` | Adds admin-controlled new-arrival, Coming Soon, and multi-collection product assignments. |
+| `migrations/20261229161341_product_sizes.sql` | Creates the admin-managed size library, seeds current product sizes, and requires products to use a saved size. |
+| `migrations/20261229163147_coming_soon_sort_order.sql` | Adds a Coming Soon-specific product order, separate from the regular catalogue order. |
+| `migrations/20261229163604_delivery_announcement_settings.sql` | Adds database-managed announcement copy and visibility settings. |
+| `migrations/20261229171000_province_delivery_rates.sql` | Adds dashboard-managed city/town delivery zones and calculates the order fee on the server. |
+| `migrations/20261229172000_karachi_sindh_delivery_fees.sql` | Applies the editable Karachi, rest-of-Sindh, and outside-Sindh checkout rates. |
 
-The first three migrations are **already applied** to the live project and have been verified. Migration `202612190001_product_categories.sql` is also applied to the live project. Every file is idempotent (safe to run again) and wrapped in `begin … commit`.
+The original migrations through `202612190001_product_categories.sql` are already applied to the live project. Apply the newer homepage collection and new-arrival migrations when deploying those storefront changes. Every file is idempotent (safe to run again) and wrapped in `begin … commit`.
 
 ## How to run in Supabase
 
 1. Open **Supabase Dashboard → SQL Editor → New query**.
 2. Paste the full contents of a migration file and click **Run**.
-3. Run the migrations in numeric order (`0001`, `0002`, `0003`, `0004`).
+3. Run each migration in numeric order, including `202612190002_unified_homepage_collections.sql`, `202612190003_product_new_arrivals.sql`, `20261229161341_product_sizes.sql`, `20261229163147_coming_soon_sort_order.sql`, `20261229163604_delivery_announcement_settings.sql`, `20261229171000_province_delivery_rates.sql`, and `20261229172000_karachi_sindh_delivery_fees.sql`.
 4. For a brand-new project only: run `schema.sql` first (it already includes the final trigger function, bucket and Realtime configuration), then optionally skip the migrations.
 
 ### What each migration changes
@@ -54,6 +61,24 @@ It does not drop or delete anything and does not change customer-level access.
 - Seeds all distinct existing `products.category` values plus the standard fragrance categories. Existing products are not modified.
 - Public visitors can read active categories; only admin-role users can create, rename or delete categories.
 - Registers the table for Realtime. The dashboard category manager prevents deleting a category while products still use it.
+
+#### `202612190003_product_new_arrivals.sql`
+
+- Adds `products.is_new_arrival`, `products.is_coming_soon`, and `products.collection_slugs` (default empty) so the admin can manage homepage placement and assign products to multiple collection pages without changing their product category.
+- Adds an index for active/new-arrival ordering.
+
+#### `20261229161341_product_sizes.sql`
+
+- Creates `product_sizes`, seeds values currently used by products, and adds a foreign key from `products.size` so product sizes must come from the saved library.
+- Public visitors can read active sizes; only admin-role users can add or remove sizes. The dashboard blocks removing a size while products still use it.
+
+#### `20261229163147_coming_soon_sort_order.sql`
+
+- Adds `products.coming_soon_sort_order`, which admins can set independently from the regular product sort order. Lower values appear first within the matching Coming Soon section.
+
+#### `20261229163604_delivery_announcement_settings.sql`
+
+- Adds `store_settings.announcement_text` and `announcement_enabled`. The storefront reads both values from the default settings row; `{amount}` is replaced by the configured free-delivery threshold.
 
 #### `202612180003_skip_admin_customer_profiles.sql`
 

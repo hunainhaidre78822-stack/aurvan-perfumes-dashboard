@@ -18,13 +18,38 @@
 -- 1. Tables
 -- ----------------------------------------------------------------------------
 
+create table if not exists public.product_sizes (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint product_sizes_name_not_blank check (length(btrim(name)) > 0)
+);
+
+create unique index if not exists product_sizes_name_lower_unique on public.product_sizes (lower(name));
+insert into public.product_sizes (name, sort_order) values ('50 ml', 10) on conflict (name) do nothing;
+
+create table if not exists public.store_settings (
+  id text primary key default 'default',
+  delivery_fee numeric(12, 2) not null default 0,
+  free_delivery_threshold numeric(12, 2) not null default 10000,
+  announcement_enabled boolean not null default true,
+  announcement_text text not null default 'COMPLIMENTARY DELIVERY on orders of Rs. {amount} or more',
+  updated_at timestamptz not null default now(),
+  constraint store_settings_default_row check (id = 'default'),
+  constraint store_settings_delivery_fee_nonnegative check (delivery_fee >= 0),
+  constraint store_settings_threshold_nonnegative check (free_delivery_threshold >= 0)
+);
+
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   name text not null,
   description text,
   category text not null default 'Eau de Parfum',
-  size text not null default '50 ml',
+  size text not null default '50 ml' references public.product_sizes (name) on update cascade,
   sku text unique,
   price numeric(12, 2),
   compare_at_price numeric(12, 2),
@@ -36,6 +61,10 @@ create table if not exists public.products (
   accent_color text,
   is_active boolean not null default true,
   is_featured boolean not null default false,
+  is_new_arrival boolean not null default false,
+  is_coming_soon boolean not null default false,
+  coming_soon_sort_order integer not null default 0,
+  collection_slugs text[] not null default '{}'::text[],
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -45,6 +74,7 @@ create table if not exists public.products (
 );
 
 create index if not exists products_active_sort_idx on public.products (is_active, sort_order);
+create index if not exists products_coming_soon_sort_idx on public.products (is_active, is_coming_soon, coming_soon_sort_order, sort_order);
 
 create table if not exists public.product_categories (
   id uuid primary key default gen_random_uuid(),
@@ -331,6 +361,8 @@ create trigger on_auth_user_created
 -- ----------------------------------------------------------------------------
 
 alter table public.products enable row level security;
+alter table public.product_sizes enable row level security;
+alter table public.store_settings enable row level security;
 alter table public.product_categories enable row level security;
 alter table public.promotion_banners enable row level security;
 alter table public.customer_profiles enable row level security;
@@ -338,6 +370,32 @@ alter table public.cart_items enable row level security;
 alter table public.wishlist_items enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
+
+drop policy if exists "Store settings are publicly readable" on public.store_settings;
+create policy "Store settings are publicly readable"
+  on public.store_settings for select
+  to anon, authenticated
+  using (id = 'default');
+
+drop policy if exists "Admins manage store settings" on public.store_settings;
+create policy "Admins manage store settings"
+  on public.store_settings for all
+  to authenticated
+  using ((select (auth.jwt() -> 'app_metadata' ->> 'role')) = 'admin')
+  with check ((select (auth.jwt() -> 'app_metadata' ->> 'role')) = 'admin');
+
+drop policy if exists "Active product sizes are publicly readable" on public.product_sizes;
+create policy "Active product sizes are publicly readable"
+  on public.product_sizes for select
+  to anon, authenticated
+  using (is_active = true);
+
+drop policy if exists "Admins manage product sizes" on public.product_sizes;
+create policy "Admins manage product sizes"
+  on public.product_sizes for all
+  to authenticated
+  using ((select (auth.jwt() -> 'app_metadata' ->> 'role')) = 'admin')
+  with check ((select (auth.jwt() -> 'app_metadata' ->> 'role')) = 'admin');
 
 -- Product categories: public read of active categories; admins manage everything.
 drop policy if exists "Active product categories are publicly readable" on public.product_categories;
@@ -471,6 +529,14 @@ revoke all on table public.products from anon, authenticated;
 grant select on table public.products to anon, authenticated;
 grant insert, update, delete on table public.products to authenticated;
 
+revoke all on table public.store_settings from anon, authenticated;
+grant select on table public.store_settings to anon, authenticated;
+grant insert, update on table public.store_settings to authenticated;
+
+revoke all on table public.product_sizes from anon, authenticated;
+grant select on table public.product_sizes to anon, authenticated;
+grant insert, update, delete on table public.product_sizes to authenticated;
+
 revoke all on table public.product_categories from anon, authenticated;
 grant select on table public.product_categories to anon, authenticated;
 grant insert, update, delete on table public.product_categories to authenticated;
@@ -586,6 +652,7 @@ alter table public.products replica identity full;
 alter table public.product_categories replica identity full;
 alter table public.promotion_banners replica identity full;
 alter table public.customer_profiles replica identity full;
+
 )
 );
 

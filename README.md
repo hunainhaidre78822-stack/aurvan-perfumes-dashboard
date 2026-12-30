@@ -27,7 +27,7 @@ Design: white / ivory / charcoal with champagne-gold accents, Cormorant Garamond
 - The customer storefront lives in `E:\Personal doc\aurvans-perfumes` (Vite + React, port 5177) and shares the same Supabase project.
 - **Promotions** created in this dashboard render in three placements on the storefront: **hero** (after the service ribbon, before the collection ribbon), **mid-page** (after "Coming soon", before the brand-story section) and **popup** (opens ~1.8 s after load, once per browser session). An optional mobile image is served via `<picture>` below 640 px.
 - **Storefront mobile hero** is an integrated full-bleed cover panel with the copy and index anchored to the bottom; the **brand-story** section uses an 84 px monogram column with the copy beside it and a full-width photo underneath. Both were reworked for 360–430 px phones without horizontal overflow.
-- **Products** added in the admin appear on the storefront immediately (Realtime + cache invalidation, no reload); hidden/out-of-stock states and "Price to be confirmed" handling are managed from the admin product form.
+- **Products** added in the admin appear on the storefront immediately (Realtime + cache invalidation, no reload). The product form separately controls homepage **Featured** and **New arrival** placement; category tiles open their own `/collections/:slug` pages.
 - **Orders** placed by signed-in customers through the storefront bag/checkout arrive in the admin Orders page and Dashboard in real time; customer emails can be confirmed/delivered from the admin.
 
 ---

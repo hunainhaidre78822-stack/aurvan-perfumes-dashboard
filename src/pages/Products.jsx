@@ -321,6 +321,8 @@ export default function Products() {
                             <Star size={12} fill="currentColor" /> Featured
                           </span>
                         )}
+                        {product.is_new_arrival && <span className="text-[11px] font-semibold text-[var(--muted)]">New arrival</span>}
+                        {product.is_coming_soon && <span className="text-[11px] font-semibold text-[var(--muted)]">Coming soon</span>}
                       </div>
 
                       <div className="mt-3 flex items-center gap-2 border-t border-[var(--line)] pt-3">
@@ -362,7 +364,7 @@ export default function Products() {
                       <th>Price</th>
                       <th>Stock</th>
                       <th>Visibility</th>
-                      <th>Featured</th>
+                      <th>Homepage</th>
                       <th className="text-right">Actions</th>
                     </tr>
                   </thead>
@@ -423,13 +425,12 @@ export default function Products() {
                             )}
                           </td>
                           <td>
-                            {product.is_featured ? (
-                              <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--gold-dark)]">
-                                <Star size={13} fill="currentColor" /> Featured
-                              </span>
-                            ) : (
-                              <span className="text-[var(--muted)]">—</span>
-                            )}
+                            <div className="grid gap-1">
+                              {product.is_featured && <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--gold-dark)]"><Star size={13} fill="currentColor" /> Featured</span>}
+                              {product.is_new_arrival && <span className="text-[11px] text-[var(--muted)]">New arrival</span>}
+                              {product.is_coming_soon && <span className="text-[11px] text-[var(--muted)]">Coming soon</span>}
+                              {!product.is_featured && !product.is_new_arrival && !product.is_coming_soon && <span className="text-[var(--muted)]">—</span>}
+                            </div>
                           </td>
                           <td>
                             <div className="flex items-center justify-end gap-1.5">

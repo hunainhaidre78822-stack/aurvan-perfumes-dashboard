@@ -24,6 +24,12 @@ const CHECKS = [
 ];
 
 const UNAVAILABLE_MESSAGE = 'Not reachable right now. Please try again in a moment.';
+const DEFAULT_DELIVERY_RATES = {
+  karachiCityName: 'Karachi',
+  karachiFee: '200',
+  sindhFee: '300',
+  outsideSindhFee: '350',
+};
 
 export default function Settings() {
   const { user } = useAuth();
@@ -33,6 +39,9 @@ export default function Settings() {
   const [checkedAt, setCheckedAt] = useState(null);
   const [deliveryFee, setDeliveryFee] = useState('0');
   const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('10000');
+  const [announcementText, setAnnouncementText] = useState('');
+  const [announcementEnabled, setAnnouncementEnabled] = useState(false);
+  const [deliveryRates, setDeliveryRates] = useState(DEFAULT_DELIVERY_RATES);
   const [deliveryFeeLoading, setDeliveryFeeLoading] = useState(true);
   const [deliveryFeeSaving, setDeliveryFeeSaving] = useState(false);
   const [deliveryFeeMessage, setDeliveryFeeMessage] = useState('');
@@ -40,12 +49,23 @@ export default function Settings() {
 
   useEffect(() => {
     let active = true;
-    requireSupabase().from('store_settings').select('delivery_fee, free_delivery_threshold').eq('id', 'default').maybeSingle()
-      .then(({ data, error }) => {
+    const loadSettings = async () => {
+      let result = await requireSupabase().from('store_settings').select('delivery_fee, free_delivery_threshold, announcement_enabled, announcement_text, delivery_rate_config').eq('id', 'default').maybeSingle();
+      if (result.error && /(announcement_enabled|announcement_text|delivery_rate_config).*(does not exist|not found|schema cache)/i.test(result.error.message || '')) {
+        result = await requireSupabase().from('store_settings').select('delivery_fee, free_delivery_threshold').eq('id', 'default').maybeSingle();
+      }
+      const { data, error } = result;
         if (!active) return;
         if (error) setDeliveryFeeError(getErrorMessage(error, 'Could not load delivery charges.'));
-        else { setDeliveryFee(String(data?.delivery_fee ?? 0)); setFreeDeliveryThreshold(String(data?.free_delivery_threshold ?? 10000)); }
-      })
+        else {
+          setDeliveryFee(String(data?.delivery_fee ?? 0));
+          setFreeDeliveryThreshold(String(data?.free_delivery_threshold ?? 10000));
+          setAnnouncementText(String(data?.announcement_text || ''));
+          setAnnouncementEnabled(data?.announcement_enabled === true);
+          setDeliveryRates({ ...DEFAULT_DELIVERY_RATES, ...(data?.delivery_rate_config || {}) });
+        }
+    };
+    loadSettings()
       .catch((error) => { if (active) setDeliveryFeeError(getErrorMessage(error, 'Could not load delivery charges.')); })
       .finally(() => { if (active) setDeliveryFeeLoading(false); });
     return () => { active = false; };
@@ -55,15 +75,16 @@ export default function Settings() {
     event.preventDefault();
     const amount = Number(deliveryFee);
     const threshold = Number(freeDeliveryThreshold);
-    if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(threshold) || threshold < 0) { setDeliveryFeeError('Enter valid amounts of zero or more.'); return; }
+    const rates = ['karachiFee', 'sindhFee', 'outsideSindhFee'].map((key) => Number(deliveryRates[key]));
+    if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(threshold) || threshold < 0 || rates.some((rate) => !Number.isFinite(rate) || rate < 0)) { setDeliveryFeeError('Enter valid delivery amounts of zero or more.'); return; }
     setDeliveryFeeSaving(true); setDeliveryFeeError(''); setDeliveryFeeMessage('');
     try {
       const { error } = await requireSupabase().from('store_settings')
-        .upsert({ id: 'default', delivery_fee: amount, free_delivery_threshold: threshold, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        .upsert({ id: 'default', delivery_fee: amount, free_delivery_threshold: threshold, announcement_text: announcementText.trim(), announcement_enabled: announcementEnabled, delivery_rate_config: { ...deliveryRates, karachiFee: Number(deliveryRates.karachiFee), sindhFee: Number(deliveryRates.sindhFee), outsideSindhFee: Number(deliveryRates.outsideSindhFee) }, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       if (error) throw error;
       setDeliveryFee(String(amount));
       setFreeDeliveryThreshold(String(threshold));
-      setDeliveryFeeMessage('Delivery charges saved. The storefront will use this amount in the cart and checkout.');
+      setDeliveryFeeMessage('Delivery rates and announcement saved.');
     } catch (error) { setDeliveryFeeError(getErrorMessage(error, 'Could not save delivery charges.')); }
     finally { setDeliveryFeeSaving(false); }
   };
@@ -131,16 +152,36 @@ export default function Settings() {
         <div className="grid grid-cols-1 gap-5">
           <section className="card card-pad">
             <span className="eyebrow">STORE CONFIGURATION</span>
-            <h2 className="section-title mt-1">Delivery charges</h2>
-            <p className="mt-1.5 max-w-2xl text-[11.5px] leading-relaxed text-[var(--muted)]">Set the delivery fee and complimentary delivery threshold. Both appear in the storefront bag and checkout, and are calculated again on the server when an order is placed.</p>
+            <h2 className="section-title mt-1">Store announcement &amp; delivery</h2>
+            <p className="mt-1.5 max-w-2xl text-[11.5px] leading-relaxed text-[var(--muted)]">Set delivery charges and write any short store announcement or tagline. The delivery amount is used in the storefront bag and checkout.</p>
             <form className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={saveDeliveryFee}>
               <label className="field w-full sm:max-w-xs">
-                <span className="label">Delivery fee (PKR)</span>
+                <span className="label">Fallback delivery fee (PKR)</span>
                 <input className="input" type="number" min="0" step="1" inputMode="numeric" value={deliveryFee} onChange={(event) => setDeliveryFee(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving} />
               </label>
-              <label className="field w-full sm:max-w-xs"><span className="label">Free delivery above (PKR, 0 to disable)</span><input className="input" type="number" min="0" step="1" inputMode="numeric" value={freeDeliveryThreshold} onChange={(event) => setFreeDeliveryThreshold(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving}/></label>
+              <label className="field w-full sm:max-w-xs"><span className="label">Free delivery threshold (PKR, 0 disables)</span><input className="input" type="number" min="0" step="1" inputMode="numeric" value={freeDeliveryThreshold} onChange={(event) => setFreeDeliveryThreshold(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving}/><span className="hint">Orders at or above this amount get free delivery. Add {'{amount}'} to the announcement only if you want to display it there.</span></label>
               <button type="submit" className="btn btn-primary" disabled={deliveryFeeLoading || deliveryFeeSaving}>{deliveryFeeSaving ? <Spinner size={14}/> : null}{deliveryFeeSaving ? 'Saving…' : 'Save delivery settings'}</button>
             </form>
+            <div className="mt-4 grid gap-3 border-t border-[var(--line)] pt-4">
+              <div><h3 className="text-[12px] font-semibold text-[var(--ink)]">Delivery rates by area</h3><p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">Checkout uses the Karachi rate for the named city, the Sindh rate for the rest of Sindh, and the outside-Sindh rate for other provinces and territories.</p></div>
+              <label className="field w-full sm:max-w-xs"><span className="label">Karachi city name</span><input className="input" type="text" placeholder="Karachi" value={deliveryRates.karachiCityName} onChange={(event) => setDeliveryRates({ ...deliveryRates, karachiCityName: event.target.value })} disabled={deliveryFeeLoading || deliveryFeeSaving}/></label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  ['karachiFee', 'Karachi delivery fee (PKR)'], ['sindhFee', 'Rest of Sindh (PKR)'], ['outsideSindhFee', 'Outside Sindh (PKR)'],
+                ].map(([key, label]) => <label className="field" key={key}><span className="label">{label}</span><input className="input" type="number" min="0" step="1" inputMode="numeric" value={deliveryRates[key]} onChange={(event) => setDeliveryRates({ ...deliveryRates, [key]: event.target.value })} disabled={deliveryFeeLoading || deliveryFeeSaving}/></label>)}
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 border-t border-[var(--line)] pt-4">
+              <label className="field">
+                <span className="label">Store announcement or tagline</span>
+                <input className="input" type="text" maxLength={160} placeholder="Write any short message for your store" value={announcementText} onChange={(event) => setAnnouncementText(event.target.value)} disabled={deliveryFeeLoading || deliveryFeeSaving}/>
+                <span className="hint">Write any message you like. Add {'{amount}'} only if you want to include the free delivery threshold.</span>
+              </label>
+              <label className="checkbox-row max-w-sm">
+                <input type="checkbox" checked={announcementEnabled} onChange={(event) => setAnnouncementEnabled(event.target.checked)} disabled={deliveryFeeLoading || deliveryFeeSaving}/>
+                <span><strong>Show announcement</strong><small>Turn off to hide the top storefront message.</small></span>
+              </label>
+            </div>
             {deliveryFeeLoading && <p className="mt-2 text-[11px] text-[var(--muted)]">Loading current delivery fee…</p>}
             {deliveryFeeError && <p className="mt-2 text-[11.5px] text-[var(--danger)]">{deliveryFeeError}</p>}
             {deliveryFeeMessage && <p className="mt-2 text-[11.5px] text-[var(--success)]">{deliveryFeeMessage}</p>}
